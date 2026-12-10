@@ -1,3 +1,5 @@
+![Python](https://img.shields.io/badge/python-3.x-blue) 
+![ESP32](https://img.shields.io/badge/hardware-ESP32-red)
 # EmoSense
 
 A real-time, multimodal wearable prototype that detects stress from **speech**, **physiological signals** and **what the person is talking about**, then responds with a personalized intervention on a small OLED screen: guided breathing, a grounding prompt, a check-in or encouragement.
