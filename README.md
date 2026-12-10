@@ -85,7 +85,7 @@ Every 35-second window, Whisper transcribes the speech and an LLM (`gpt-oss-20b`
 | Otherwise | No intervention |
 
 ### 6. Session analysis and memory
-When a session ends, `relationship_llm.py` runs automatically. It re-transcribes the full audio with Whisper, uses the LLM to extract entities, relationships and stress-relevant content, and builds a **NetworkX graph** (green for low stress, red for high) showing which topics, people or tasks were most associated with stress. It also writes a personalized insight shown in pages on the OLED. The top stress topic from the previous session is sent to the device at the start of the next one, so the breathing screen can say what it noticed last time.
+When a session ends, `src/relationship_llm.py` runs automatically. It re-transcribes the full audio with Whisper, uses the LLM to extract entities, relationships and stress-relevant content, and builds a **NetworkX graph** (green for low stress, red for high) showing which topics, people or tasks were most associated with stress. It also writes a personalized insight shown in pages on the OLED. The top stress topic from the previous session is sent to the device at the start of the next one, so the breathing screen can say what it noticed last time.
 
 ---
 
@@ -101,7 +101,7 @@ When a session ends, `relationship_llm.py` runs automatically. It re-transcribes
 - **Physiological model:** a **subject-based** split (GroupShuffleSplit, 25% of subjects held out), so the test people never appear in training.
 
 **Model iterations**
-- **Speech:** an earlier openSMILE (eGeMAPSv02, 88 features) approach with classical classifiers reached only about 0.22 (English-only) and 0.35 to 0.37 (English and Urdu) when tested on Urdu speakers. Model comparison, hyperparameter tuning and speaker normalization did not move it, so it was replaced by fine-tuned Wav2Vec2.
+- **Speech:** an earlier openSMILE (eGeMAPSv02, 88 features) approach with classical classifiers reached only about 0.22 (English-only) and 0.35 to 0.37 (English and Urdu) when tested on Urdu speakers. Model comparison, hyperparameter tuning and speaker normalization did not move it, so it was replaced by fine-tuned Wav2Vec2. The notebook is kept in [`experiments/`](experiments/).
 - **Physiology:** the first 4-class model (baseline, stress, amusement, meditation) reached 0.658. Dropping amusement, which was hard to separate and hurt the baseline/meditation boundary, raised accuracy to 0.735.
 
 ---
@@ -118,6 +118,10 @@ When a session ends, `relationship_llm.py` runs automatically. It re-transcribes
 | SSD1306 OLED (128x64) | Animations, prompts and personalized insights |
 | RGB LED (common anode) | Feedback matching each intervention |
 
+**Wiring diagram**
+
+![EmoSense wiring diagram](images/wiring.svg)
+
 **Pin map**
 
 | Function | Pins |
@@ -129,26 +133,36 @@ When a session ends, `relationship_llm.py` runs automatically. It re-transcribes
 
 Physiological samples are read every 25 ms. Firmware is C++ (Arduino framework).
 
-[Add a wiring diagram or photo here: `images/hardware.jpg`]
-
 ---
 
 ## Repository Structure
 
 ```
-emosense/
-├── decision_engine.py                  live session: reads the stream, runs models, fuses, decides
-├── relationship_llm.py                 post-session analysis: transcript, LLM, relationship graph, insight
-├── relationship_extraction(spaCy).py   earlier spaCy-based relationship experiment
-├── pipeline.py                         serial capture test: logs raw audio and physio to files
-├── SER_model.ipynb                     Wav2Vec2 fine-tuning on RAVDESS
-├── speech_emotion_model.ipynb          earlier openSMILE + classical models (cross-lingual experiment)
-├── physiological_model_train.ipynb     WESAD windowing and Random Forest training
-├── late_fusion_speech_&_physio.ipynb   fusion and decision engine prototyping
-├── Emosense_Test.ipynb                 Colab setup and testing
-└── wiring/
-    ├── wiring.ino                      ESP32 firmware
-    └── ports.py                        serial port / audio check
+EmoSense/
+├── README.md
+├── LICENSE
+├── requirements.txt
+├── .gitignore
+├── .env.example
+├── images/
+│   ├── wiring.svg                          wiring diagram
+│   └── wiring.png
+├── firmware/
+│   └── wiring/
+│       └── wiring.ino                      ESP32 firmware
+├── src/
+│   ├── decision_engine.py                  live session: reads the stream, runs models, fuses, decides
+│   ├── relationship_llm.py                 post-session analysis: transcript, LLM, relationship graph, insight
+│   ├── pipeline.py                         serial capture test: logs raw audio and physio to files
+│   └── check_ports.py                      checks a captured audio file
+├── notebooks/
+│   ├── 01_speech_emotion_wav2vec2.ipynb    Wav2Vec2 fine-tuning on RAVDESS
+│   ├── 02_physiological_model.ipynb        WESAD windowing and Random Forest training
+│   ├── 03_late_fusion.ipynb                fusion and decision engine prototyping
+│   └── colab_test.ipynb                    Colab setup and testing
+└── experiments/
+    ├── speech_emotion_opensmile.ipynb      earlier openSMILE + classical models (cross-lingual)
+    └── relationship_extraction_spacy.py    earlier spaCy-based relationship experiment
 ```
 
 ---
@@ -162,38 +176,38 @@ emosense/
 - A [Groq](https://console.groq.com/) API key
 
 ### Firmware
-Install these Arduino libraries: `Adafruit MLX90614`, `SparkFun MAX3010x` (provides `MAX30105.h`), `MPU9250_asukiaaa`, `Adafruit GFX` and `Adafruit SSD1306`. Flash `wiring/wiring.ino` to the ESP32. The serial monitor prints `READY` when all sensors are found.
+Install these Arduino libraries: `Adafruit MLX90614`, `SparkFun MAX3010x` (provides `MAX30105.h`), `MPU9250_asukiaaa`, `Adafruit GFX` and `Adafruit SSD1306`. Flash `firmware/wiring/wiring.ino` to the ESP32. The serial monitor prints `READY` when all sensors are found.
 
 ### Python environment
 ```bash
 git clone https://github.com/sommaiyahmunem/EmoSense.git
 cd EmoSense
-pip install pyserial numpy pandas scipy scikit-learn torch torchaudio transformers \
-            openai-whisper groq python-dotenv networkx matplotlib opensmile
+pip install -r requirements.txt
 ```
-Whisper also needs `ffmpeg` installed on your system. The spaCy experiment additionally needs `spacy` and `sounddevice`.
+Whisper also needs `ffmpeg` installed on your system. The files in `experiments/` need extra packages: `opensmile` for the openSMILE notebook, and `spacy` and `sounddevice` for the spaCy script.
 
 ### Models
 The trained models are **not stored in this repository**. Train them with the notebooks and place them in the project root:
 
-1. Run `SER_model.ipynb` to produce the `speech_model/` folder (model, feature extractor and `label_map.json`).
-2. Run `physiological_model_train.ipynb` to produce `physiological_model_FINAL.pkl`.
+1. Run `notebooks/01_speech_emotion_wav2vec2.ipynb` to produce the `speech_model/` folder (model, feature extractor and `label_map.json`).
+2. Run `notebooks/02_physiological_model.ipynb` to produce `physiological_model_FINAL.pkl`.
 
 ### Datasets
 Not included. Download them from their sources and follow their terms of use: **RAVDESS**, **WESAD** and **UrduSER** (used in the discarded multilingual experiment).
 
 ### Configuration
-Create a `.env` file in the project root (never commit it):
+Copy `.env.example` to `.env` in the project root and add your key (never commit `.env`):
 ```
 GROQ_API_KEY=your_key_here
 ```
-Set the serial port in `decision_engine.py` (`PORT = "COM3"`, `BAUD = 921600`) to match your device.
+Set the serial port in `src/decision_engine.py` (`PORT = "COM3"`, `BAUD = 921600`) to match your device.
 
 ### Run a live session
+Run from the project root, so the model files are found:
 ```bash
-python decision_engine.py
+python src/decision_engine.py
 ```
-Press `Ctrl+C` to end the session. Audio, physiological data and the decision log are saved to a `session_<timestamp>/` folder, and `relationship_llm.py` then runs automatically to produce the transcript, relationship graph and personalized insight.
+Press `Ctrl+C` to end the session. Audio, physiological data and the decision log are saved to a `session_<timestamp>/` folder, and `src/relationship_llm.py` then runs automatically to produce the transcript, relationship graph and personalized insight. To analyze an older session, run `python src/relationship_llm.py session_<timestamp>`.
 
 ---
 
@@ -252,3 +266,7 @@ Built at **Pi Lab, FAST-NUCES Islamabad**, under the supervision of Ms. Mariam B
 ## Author
 
 **Sommaiyah Munem**, BS Artificial Intelligence, FAST-NUCES Islamabad
+
+## License
+
+All rights reserved

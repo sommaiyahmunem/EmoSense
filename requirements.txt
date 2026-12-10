@@ -1,0 +1,13 @@
+pyserial
+numpy
+pandas
+scipy
+scikit-learn
+torch
+torchaudio
+transformers
+openai-whisper
+groq
+python-dotenv
+networkx
+matplotlib

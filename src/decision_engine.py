@@ -495,4 +495,4 @@ finally:
     ser.close()
     print(f"All files saved to: {session_dir}/")
     print("\nStarting automatic session analysis...")
-    subprocess.run(["python", "relationship_llm.py", session_dir])
+    subprocess.run(["python", os.path.join(os.path.dirname(os.path.abspath(__file__)), "relationship_llm.py"), session_dir])

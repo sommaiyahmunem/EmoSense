@@ -1,0 +1,8 @@
+.env
+session_*/
+speech_model/
+*.pkl
+*.wav
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
